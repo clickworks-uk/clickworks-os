@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+@theme {
+  /* Black and white foundation, one electric blue accent. */
+  --color-ink: #09090b;
+  --color-ink-soft: #141417;
+  --color-ink-muted: #52525b;
+  --color-paper: #ffffff;
+  --color-paper-soft: #f7f7f8;
+  --color-line: #e8e8ec;
+
+  /*
+   * Darkened from #1d7afc, which only reached 4.0:1 against white label
+   * text and so failed WCAG AA at 14px; this clears it at 5.4:1. The same
+   * token draws the focus ring, which gains contrast from the change too.
+   */
+  --color-accent: #0a63e0;
+  --color-accent-strong: #0750b8;
+
+  /* Status colours, used by badges and the outbox. */
+  --color-ok: #1b5e30;
+  --color-ok-soft: #e8f5ec;
+  --color-warn: #8a5300;
+  --color-warn-soft: #fff4e5;
+  --color-bad: #8c1d18;
+  --color-bad-soft: #fdeceb;
+
+  --font-sans: var(--font-inter), "Helvetica Neue", Arial, sans-serif;
+
+  --shadow-soft: 0 1px 2px rgba(9, 9, 11, 0.04),
+    0 8px 24px -12px rgba(9, 9, 11, 0.12);
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer utilities {
+  /*
+   * Retroica, the display face — headings only.
+   *
+   * Deliberately not a @theme token. Tailwind declares those on :root, and
+   * a custom property is substituted where it is declared, so a token
+   * reading var(--font-retroica) would resolve there rather than on the
+   * element. Reading it here resolves it wherever it is set, and falls back
+   * to Inter when the font file is absent.
+   *
+   * The file holds 67 glyphs — A-Z, a-z, 0-9, comma, full stop, space — so
+   * anything else drops to Inter. Fine in a heading, wrong in a sentence.
+   */
+  .font-retro {
+    font-family: var(--font-retroica, var(--font-sans));
+  }
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: var(--color-paper-soft);
+    color: var(--color-ink);
+    font-variation-settings: "opsz" 32;
+  }
+
+  /* One focus style everywhere, rather than per component. */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+}
