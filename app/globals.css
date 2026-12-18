@@ -33,21 +33,34 @@
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/*
+  Retroica, loaded by hand rather than through next/font/local.
+
+  next/font needs the file at build time and fails the build without it,
+  and this file is deliberately not in the repository — it is a licensed
+  font and this repository is public. A plain @font-face just 404s when the
+  file is missing, the browser falls back, and nothing breaks.
+*/
+@font-face {
+  font-family: "Retroica";
+  src: url("/fonts/Retroica.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 @layer utilities {
   /*
    * Retroica, the display face — headings only.
    *
-   * Deliberately not a @theme token. Tailwind declares those on :root, and
-   * a custom property is substituted where it is declared, so a token
-   * reading var(--font-retroica) would resolve there rather than on the
-   * element. Reading it here resolves it wherever it is set, and falls back
-   * to Inter when the font file is absent.
+   * Inter is the fallback in the same declaration, so a missing font file
+   * costs nothing but the display face.
    *
    * The file holds 67 glyphs — A-Z, a-z, 0-9, comma, full stop, space — so
    * anything else drops to Inter. Fine in a heading, wrong in a sentence.
    */
   .font-retro {
-    font-family: var(--font-retroica, var(--font-sans));
+    font-family: "Retroica", var(--font-sans);
   }
 }
 

@@ -14,23 +14,6 @@ const inter = localFont({
   display: "swap",
 });
 
-/**
- * Retroica (Runsell Studio, Edi Gunawan) — headings.
- *
- * `declarations` rather than `src` would be neater, but next/font needs the
- * file at build time. It is deliberately not committed to this public
- * repository: see the README. Without it `.font-retro` falls back to Inter
- * and nothing breaks.
- */
-const retroica = localFont({
-  src: "./fonts/Retroica.woff2",
-  variable: "--font-retroica",
-  weight: "400",
-  style: "normal",
-  display: "swap",
-  fallback: ["Helvetica Neue", "Arial", "sans-serif"],
-});
-
 export const metadata: Metadata = {
   title: "ClickWorks OS",
   description: "Leads, bookings, follow-ups, invoices and reviews in one place.",
@@ -44,7 +27,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en-GB" className={`${inter.variable} ${retroica.variable}`}>
+    <html lang="en-GB" className={inter.variable}>
       <body className="font-sans antialiased">
         <a
           href="#main"

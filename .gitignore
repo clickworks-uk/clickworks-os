@@ -37,3 +37,4 @@ yarn-error.log*
 # your own copy; without it the headings fall back to Inter and nothing
 # breaks. See README.
 /app/fonts/Retroica.woff2
+/public/fonts/Retroica.woff2
