@@ -35,9 +35,27 @@ export function timeOnly(value: Date): string {
   }).format(value);
 }
 
+/**
+ * Whatever the driver handed back, as a Date.
+ *
+ * `sql<Date>` in a drizzle query is a type assertion, not a runtime
+ * converter: an aggregate like min() or max() over a timestamp column
+ * comes back as a string while TypeScript believes it is a Date, and the
+ * first thing that calls .getTime() on it throws. This is the seam where
+ * that gets caught rather than at the call site of every one of them.
+ */
+export function toDate(value: Date | string | number | null | undefined): Date | null {
+  if (value === null || value === undefined) return null;
+  if (value instanceof Date) return value;
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
 /** "3 days ago", "in 2 hours" — for timelines and cold-lead counts. */
-export function relative(value: Date): string {
-  const seconds = Math.round((value.getTime() - Date.now()) / 1000);
+export function relative(value: Date | string): string {
+  const when = toDate(value);
+  if (!when) return "—";
+  const seconds = Math.round((when.getTime() - Date.now()) / 1000);
   const formatter = new Intl.RelativeTimeFormat("en-GB", { numeric: "auto" });
   const steps: [Intl.RelativeTimeFormatUnit, number][] = [
     ["second", 60],

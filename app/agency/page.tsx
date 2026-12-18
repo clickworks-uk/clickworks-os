@@ -36,6 +36,14 @@ export default async function AgencyPage() {
       <PageHeader
         title="Every client"
         description="Read-only. What needs chasing, across the book."
+        action={
+          <Link
+            href="/agency/new"
+            className="inline-flex items-center justify-center rounded-full bg-ink px-5 py-2.5 text-[14px] font-semibold text-white transition-colors hover:bg-ink-soft"
+          >
+            Add a client
+          </Link>
+        }
       />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -90,7 +98,7 @@ export default async function AgencyPage() {
 
       <Panel className="mt-5" title="The book">
         {ranked.length === 0 ? (
-          <Empty>No clients yet. Onboard one with scripts/onboard.ts.</Empty>
+          <Empty>No clients yet. Add the first one.</Empty>
         ) : (
           <ul>
             {ranked.map((client) => (

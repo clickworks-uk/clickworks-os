@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, gte, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { toDate } from "@/lib/format";
 import {
   automations,
   bookings,
@@ -80,7 +81,8 @@ export async function clientSummaries(): Promise<ClientSummary[]> {
       .select({
         tenantId: outbox.tenantId,
         waiting: sql<number>`count(*)`.mapWith(Number),
-        oldest: sql<Date | null>`min(${outbox.createdAt})`,
+        // Asserted as unknown and coerced below: see toDate.
+        oldest: sql<string | null>`min(${outbox.createdAt})`,
       })
       .from(outbox)
       .where(eq(outbox.status, "draft"))
@@ -160,7 +162,7 @@ export async function clientSummaries(): Promise<ClientSummary[]> {
   const activity = await db
     .select({
       tenantId: outbox.tenantId,
-      last: sql<Date | null>`max(${outbox.createdAt})`,
+      last: sql<string | null>`max(${outbox.createdAt})`,
     })
     .from(outbox)
     .groupBy(outbox.tenantId);
@@ -180,14 +182,14 @@ export async function clientSummaries(): Promise<ClientSummary[]> {
   return all.map((tenant) => ({
     ...tenant,
     waiting: draftsBy.get(tenant.id)?.waiting ?? 0,
-    oldestWaitingAt: draftsBy.get(tenant.id)?.oldest ?? null,
+    oldestWaitingAt: toDate(draftsBy.get(tenant.id)?.oldest),
     newLeadsThisWeek: leadsBy.get(tenant.id)?.count ?? 0,
     coldLeads: staleBy.get(tenant.id)?.count ?? 0,
     overdueInvoices: lateBy.get(tenant.id)?.overdue ?? 0,
     owedPence: moneyBy.get(tenant.id)?.owed ?? 0,
     bookingsAhead: diaryBy.get(tenant.id)?.ahead ?? 0,
     automationsOn: autosBy.get(tenant.id)?.on ?? 0,
-    lastActivityAt: activityBy.get(tenant.id)?.last ?? null,
+    lastActivityAt: toDate(activityBy.get(tenant.id)?.last),
   }));
 }
 
