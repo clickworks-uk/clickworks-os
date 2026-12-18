@@ -4,10 +4,12 @@ import {
   bookingsTomorrow,
   coldLeads,
   dashboardTotals,
+  getTenant,
   listOutbox,
   overdueInvoices,
 } from "@/lib/queries";
 import { PageHeader } from "@/components/PageHeader";
+import { ScenarioButton } from "./demo/ScenarioButton";
 import { Panel, Empty, Stat, Badge, BUTTON_QUIET } from "@/components/ui";
 import { money, dateAndTime, relative, STAGE_LABELS } from "@/lib/format";
 
@@ -15,12 +17,13 @@ import { money, dateAndTime, relative, STAGE_LABELS } from "@/lib/format";
 export default async function Dashboard() {
   const { tenantId, session } = await requireTenant();
 
-  const [totals, drafts, cold, overdue, soon] = await Promise.all([
+  const [totals, drafts, cold, overdue, soon, tenant] = await Promise.all([
     dashboardTotals(tenantId),
     listOutbox(tenantId),
     coldLeads(tenantId),
     overdueInvoices(tenantId),
     bookingsTomorrow(tenantId),
+    getTenant(tenantId),
   ]);
 
   const waiting = drafts.filter((row) => row.status === "draft");
@@ -54,9 +57,19 @@ export default async function Dashboard() {
         />
       </div>
 
+      {tenant?.plan === "demo" ? (
+        <Panel
+          className="mt-6"
+          title="Demo scenario"
+          description="Plays the whole story through the real code: enquiry, follow-up, booking, reminder, job done, review, invoice paid."
+        >
+          <ScenarioButton />
+        </Panel>
+      ) : null}
+
       {/* Approvals first: nothing else matters if a customer is waiting. */}
       <Panel
-        className="mt-6"
+        className="mt-5"
         title="Waiting for approval"
         description="Nothing is sent until you release it."
         action={

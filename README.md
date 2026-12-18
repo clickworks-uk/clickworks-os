@@ -100,17 +100,28 @@ against the contact's timeline with `lastContactedAt` updated.
 | --- | --- |
 | Auth, password + TOTP two-factor, recovery codes | Done |
 | Tenant isolation in every query and action | Done |
-| CRM: contacts, pipeline stages, search, add, timeline | Done |
+| CRM: contacts, pipeline, search, add, timeline, stage triggers | Done |
 | Lead capture: public form + signed webhook | Done |
 | Automation engine: 9 workflows, drafts, full run log | Done |
 | Outbox: approval queue, approve/discard, mock sender | Done |
-| Dashboard: approvals, cold leads, tomorrow, money | Done |
-| Demo tenant, badged from the data | Done |
-| Bookings, invoices screens | Schema and queries done; screens to build |
-| AI assistant | Not started |
-| Knowledge base screens | Schema done; screens to build |
-| Settings: profile, templates, toggles, integrations | Schema done; screens to build |
-| One-click demo scenario | Not started |
+| Bookings: diary by day, create, move, mark done | Done |
+| Invoices: raise, send, chase (capped at 3), mark paid | Done |
+| Automations: per-workflow on/off and channel | Done |
+| Knowledge base: add, edit, remove | Done |
+| Settings: business profile, templates, integrations | Done |
+| AI assistant: flags, chat, drafts to the Outbox | Built, **untested** — no API key available here |
+| One-click demo scenario | Done |
+| Password change, two-factor reset from the UI | Phase 2 |
+| Timed sweeps (reminders, cold leads, weekly report) | Phase 2 — the workflows exist; the scheduler does not |
+
+The assistant compiles and its tool surface is enforced in code, but it has
+never been run against the real API — there was no key in the environment it
+was built in. Treat the first conversation as its first test.
+
+The nine workflows all draft correctly when triggered by something a person
+does. Three of them (booking reminder, cold-lead reactivation, weekly report)
+are meant to fire on a timer, and that timer is Phase 2: today they run when
+called, not on a schedule.
 
 ---
 
