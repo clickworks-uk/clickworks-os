@@ -6,8 +6,10 @@ one place, with automations and an AI assistant on top.
 Built by [Clickworks](https://clickworks-website.vercel.app/) — business
 automation and AI integration.
 
-> **Phase 1.** Demo-ready, not client-ready. See *What is built* below for
-> exactly what works and what does not.
+> **Phase 1, deployed.** Live at
+> [clickworks-os.vercel.app](https://clickworks-os.vercel.app) with the demo
+> business seeded. Demo-ready, not client-ready — see *What is built* below
+> for exactly what works and what does not.
 
 ---
 
@@ -34,6 +36,8 @@ npm install
 cp .env.example .env.local      # then fill it in, see below
 npm run db:migrate
 npm run db:seed                 # the demo business
+# or, where port 5432 is not reachable:
+# DATABASE_URL=<url> npx tsx scripts/seed-remote.ts
 npm run dev
 ```
 

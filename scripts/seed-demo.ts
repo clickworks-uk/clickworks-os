@@ -11,7 +11,9 @@
   Usage:  npm run db:seed
 */
 import { eq } from "drizzle-orm";
-import { db } from "../lib/db";
+import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import { db as localDb } from "../lib/db";
+import type * as schema from "../lib/db/schema";
 import {
   activities,
   automationRuns,
@@ -35,7 +37,16 @@ const DEMO_PASSWORD = "clickworks-demo";
 const ago = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000);
 const ahead = (hours: number) => new Date(Date.now() + hours * 60 * 60 * 1000);
 
-async function main() {
+/**
+ * Seeds the demo tenant into whichever client it is handed.
+ *
+ * Typed as the postgres.js client because that is what the app uses and
+ * what gives the seed body its inference. The Neon HTTP client has the
+ * same surface for everything here but different type parameters, so the
+ * one cast lives at that call site, in seed-remote.ts, rather than
+ * loosening every row in this file.
+ */
+export async function seedDemo(db: PostgresJsDatabase<typeof schema>) {
   const [tenant] = await db
     .insert(tenants)
     .values({
@@ -319,10 +330,14 @@ async function main() {
   console.log("  Two-factor is set up on first sign-in.");
   console.log(`  ${people.length} contacts, 3 bookings, 3 invoices, 3 knowledge notes.`);
   console.log("  Nothing has been drafted yet — run the demo scenario for that.");
-  process.exit(0);
 }
 
-main().catch((error) => {
-  console.error(error instanceof Error ? error.message : error);
-  process.exit(1);
-});
+// Running this file directly seeds the database in DATABASE_URL over TCP.
+if (process.argv[1]?.endsWith("seed-demo.ts")) {
+  seedDemo(localDb)
+    .then(() => process.exit(0))
+    .catch((error) => {
+      console.error(error instanceof Error ? error.message : error);
+      process.exit(1);
+    });
+}
