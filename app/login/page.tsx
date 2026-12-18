@@ -9,9 +9,18 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ "wrong-host"?: string }>;
+}) {
   const session = await auth();
   if (session?.user) redirect("/");
+
+  // Sent here by the guard when a session arrived on another business's
+  // hostname. Worth explaining: otherwise it reads as being logged out at
+  // random.
+  const wrongHost = (await searchParams)["wrong-host"] === "1";
 
   return (
     <main
@@ -33,6 +42,16 @@ export default async function LoginPage() {
             OS
           </p>
         </div>
+
+        {wrongHost ? (
+          <p
+            role="status"
+            className="mt-6 rounded-xl bg-warn-soft px-4 py-3 text-[13px] leading-relaxed text-warn"
+          >
+            That sign-in belongs to a different business. Sign in again for
+            this one.
+          </p>
+        ) : null}
 
         <div className="mt-8 rounded-2xl border border-line bg-paper p-6 shadow-soft sm:p-7">
           <LoginForm />

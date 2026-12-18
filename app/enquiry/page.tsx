@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { tenants } from "@/lib/db/schema";
 import { EnquiryForm } from "./EnquiryForm";
+import { tenantSlugFromHost } from "@/lib/tenant-host";
 
 export const metadata: Metadata = {
   title: "Enquiry",
@@ -23,7 +25,13 @@ export default async function PublicEnquiryPage({
 }: {
   searchParams: Promise<{ for?: string }>;
 }) {
-  const { for: slug } = await searchParams;
+  /*
+    On acme.clickworks-os.com this is Acme's form with no query string.
+    The parameter still works, for an apex or preview URL where the
+    hostname says nothing — and for anyone who has already shared a link.
+  */
+  const { for: query } = await searchParams;
+  const slug = tenantSlugFromHost((await headers()).get("host")) ?? query;
   if (!slug) notFound();
 
   const [tenant] = await db

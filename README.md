@@ -54,6 +54,7 @@ sign-in: scan the QR code, save the ten recovery codes.
 | `LEAD_WEBHOOK_SECRET` | For the webhook | Shared secret for `POST /api/webhooks/lead`. Without it the route refuses everything. |
 | `ANTHROPIC_API_KEY` | For the assistant | The AI assistant. Without it the assistant says it is not configured. |
 | `RESEND_API_KEY`, `MAIL_FROM` | To send real email | Switches the email channel from mocked to live. |
+| `TENANT_ROOT_DOMAIN` | For subdomains | e.g. `clickworks-os.com`. **Leave unset** and subdomain routing is dormant — nothing changes. |
 | `CRON_SECRET` | For the sweeps | Authorises `/api/sweeps`. Vercel sends it as a bearer token. |
 | `WHATSAPP_TOKEN` + `WHATSAPP_PHONE_NUMBER_ID` | To send real WhatsApp | Both, or the channel stays mocked. |
 | `TWILIO_ACCOUNT_SID` + `TWILIO_AUTH_TOKEN` + `TWILIO_FROM` | To send real SMS | All three, or the channel stays mocked. |
@@ -123,7 +124,8 @@ against the contact's timeline with `lastContactedAt` updated.
 | WhatsApp and SMS adapters | Written, **never run** against a real account |
 | Importing a client's existing contacts | Not started |
 | Agency view across every client, read-only | Done |
-| Billing and tenant subdomains | Phase 3, not started |
+| Tenant subdomains | Code done and tested; needs a domain and DNS |
+| Billing | Phase 3, not started |
 
 The assistant compiles and its tool surface is enforced in code, but it has
 never been run against the real API — there was no key in the environment it
@@ -198,6 +200,36 @@ Then, with them:
 
 There is no sign-up page and there should not be one. An account here can
 read a business's entire customer list.
+
+## Tenant subdomains
+
+`acme.clickworks-os.com` is Acme. Their enquiry form is just `/enquiry` on
+their own hostname, with no query string, and the dashboard belongs to them.
+
+**The security of this is not the lookup, it is the disagreement.** A cookie
+set on `.clickworks-os.com` is sent to every subdomain by the browser, so
+without a check a person signed in to one business would carry that session
+onto another's hostname. Nothing would leak — every query is still scoped to
+the session's own tenant — but they would be reading their own figures under
+somebody else's name and acting on them. So on a tenant hostname the session
+and the host must agree, or the person is sent back to sign in with an
+explanation. An unknown subdomain is treated the same way.
+
+Off a tenant hostname — the apex, `www`, a preview URL, localhost — there is
+nothing to disagree with and the session decides, exactly as before.
+
+**It is dormant until you switch it on**, because `TENANT_ROOT_DOMAIN` is
+unset. To switch it on:
+
+1. Add the domain to the Vercel project, plus a wildcard: `clickworks-os.com`
+   and `*.clickworks-os.com`.
+2. Point DNS at Vercel as its dashboard instructs, including the wildcard
+   record. A `*.vercel.app` address cannot do this — it needs a domain you own.
+3. Set `TENANT_ROOT_DOMAIN=clickworks-os.com` on the project and redeploy.
+
+Each client's subdomain is their slug, which `scripts/onboard.ts` prints.
+`www`, `app`, `api`, `admin`, `agency`, `demo`, `staging`, `preview`, `mail`
+and `clickworks` are reserved and can never be a tenant.
 
 ## The agency view
 

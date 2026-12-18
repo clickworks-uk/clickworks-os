@@ -1,6 +1,11 @@
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { eq } from "drizzle-orm";
 import type { Session } from "next-auth";
 import { auth } from "@/auth";
+import { db } from "@/lib/db";
+import { tenants } from "@/lib/db/schema";
+import { TENANT_HEADER } from "@/lib/tenant-host";
 
 export type { Session };
 
@@ -22,7 +27,18 @@ export async function requireUser(): Promise<Session> {
 
 /**
  * The signed-in user together with the one tenant they may touch. Every
- * query in the app takes this id — never one from a form or a URL.
+ * query in the app takes this id — never one from a form, a URL or a
+ * hostname.
+ *
+ * On a tenant hostname the two must agree. A cookie set on
+ * `.clickworks-os.com` is sent to every subdomain, so without this a
+ * person signed in to one business would carry that session onto
+ * another's hostname. No data would leak — every query is still scoped
+ * to the session's own tenant — but they would be reading their own
+ * figures under somebody else's name, and acting on them.
+ *
+ * Off a tenant hostname (the apex, a preview URL, localhost) there is
+ * nothing to disagree with and the session decides, as before.
  */
 export async function requireTenant(): Promise<{
   session: Session;
@@ -32,6 +48,19 @@ export async function requireTenant(): Promise<{
   const session = await requireUser();
   const tenantId = session.user.tenantId;
   if (!tenantId) redirect("/login");
+
+  const slug = (await headers()).get(TENANT_HEADER);
+  if (slug) {
+    const [host] = await db
+      .select({ id: tenants.id })
+      .from(tenants)
+      .where(eq(tenants.slug, slug))
+      .limit(1);
+
+    // An unknown subdomain is not a reason to show somebody else's data.
+    if (!host || host.id !== tenantId) redirect("/login?wrong-host=1");
+  }
+
   return { session, tenantId, userId: session.user.id };
 }
 

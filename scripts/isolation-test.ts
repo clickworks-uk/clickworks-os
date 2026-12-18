@@ -265,6 +265,36 @@ async function main() {
     !/\bdb\s*\.\s*(insert|update|delete)\b/.test(agencySource),
   );
 
+  /* ---- hostnames ---- */
+  console.log("\nHostname to tenant:\n");
+
+  const { tenantSlugFromHost } = await import("../lib/tenant-host");
+  const root = process.env.TENANT_ROOT_DOMAIN;
+  process.env.TENANT_ROOT_DOMAIN = "clickworks-os.com";
+
+  const hosts: [string | null, string | null, string][] = [
+    ["acme.clickworks-os.com", "acme", "a plain subdomain is its tenant"],
+    ["ACME.Clickworks-OS.com", "acme", "case is ignored"],
+    ["clickworks-os.com", null, "the apex belongs to nobody"],
+    ["www.clickworks-os.com", null, "www is reserved"],
+    ["agency.clickworks-os.com", null, "agency is reserved"],
+    ["a.b.clickworks-os.com", null, "two labels are not a tenant"],
+    [
+      "acme.clickworks-os.com.evil.test",
+      null,
+      "a lookalike domain resolves to nobody",
+    ],
+    ["evil-clickworks-os.com", null, "a near-miss domain resolves to nobody"],
+    ["clickworks-os.vercel.app", null, "a preview URL resolves to nobody"],
+  ];
+
+  for (const [host, want, name] of hosts) {
+    check(name, tenantSlugFromHost(host) === want, `got ${tenantSlugFromHost(host)}`);
+  }
+
+  if (root === undefined) delete process.env.TENANT_ROOT_DOMAIN;
+  else process.env.TENANT_ROOT_DOMAIN = root;
+
   console.log(`\n${passed} held, ${failed} failed.`);
   process.exit(failed === 0 ? 0 : 1);
 }
