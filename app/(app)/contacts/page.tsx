@@ -27,6 +27,11 @@ export default async function ContactsPage({
       <PageHeader
         title="Contacts"
         description={`${rows.length} ${rows.length === 1 ? "person" : "people"}${q ? ` matching “${q}”` : ""}.`}
+        action={
+          <Link href="/contacts/import" className="text-[13px] text-accent hover:underline">
+            Import a list
+          </Link>
+        }
       />
 
       {/* The pipeline at a glance, before the list of names. */}
