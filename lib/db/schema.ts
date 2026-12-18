@@ -438,6 +438,33 @@ export const assistantMessages = pgTable(
   (t) => [index("assistant_tenant_idx").on(t.tenantId, t.createdAt)],
 );
 
+/**
+ * One row per sweep invocation, across every tenant.
+ *
+ * Without this, "did the scheduler run this morning?" is unanswerable: a
+ * sweep that finds nothing to do writes no automation runs, so silence
+ * looks identical to never having been called. This records the call
+ * itself, which is the only way to tell a quiet morning from a broken
+ * scheduler.
+ */
+export const sweepRuns = pgTable(
+  "sweep_runs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** How it was triggered: the scheduler, or somebody with the secret. */
+    source: text("source").notNull(),
+    tenantsSwept: integer("tenants_swept").notNull().default(0),
+    drafted: integer("drafted").notNull().default(0),
+    skipped: integer("skipped").notNull().default(0),
+    includedWeekly: boolean("included_weekly").notNull().default(false),
+    error: text("error"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index("sweep_runs_at_idx").on(t.createdAt)],
+);
+
 /* ------------------------------------------------------------------ */
 
 export const tenantsRelations = relations(tenants, ({ many }) => ({

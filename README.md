@@ -117,7 +117,7 @@ against the contact's timeline with `lastContactedAt` updated.
 | AI assistant: flags, chat, drafts to the Outbox | Built, **untested** — no API key available here |
 | One-click demo scenario | Done |
 | Password change and two-factor reset from the UI | Done |
-| Timed sweeps on a Vercel Schedule, idempotent | Done |
+| Timed sweeps, idempotent, with every invocation recorded | Done |
 | Onboarding a real client (`scripts/onboard.ts`) | Done |
 | Adversarial tenant isolation test (`scripts/isolation-test.ts`) | Done — 11 attempts, all refused |
 | WhatsApp and SMS adapters | Written, **never run** against a real account |
@@ -128,22 +128,24 @@ The assistant compiles and its tool surface is enforced in code, but it has
 never been run against the real API — there was no key in the environment it
 was built in. Treat the first conversation as its first test.
 
-**The sweeps are built, secured and idempotent, but nothing is triggering
-them on this deployment yet.** `vercel.json` carries a valid `crons` entry
-and the deployment is production and READY, but the project reports zero
-cron definitions and I could not establish why — the account is on the Hobby
-plan, which is the likeliest cause. Until that is sorted, trigger the sweep
-from anywhere that can make an authenticated GET once a day:
+The sweeps run daily at 07:00 UTC — 7am through the winter, 8am through
+British Summer Time, which is immaterial for a daily job that is idempotent
+anyway. The cron is carried on the production deployment record, which is
+where Vercel registers it.
+
+**Confirming it actually fired** is the awkward part, because a sweep that
+finds nothing to do writes no automation runs — so silence looks identical
+to a scheduler that never ran. Every invocation is therefore recorded in its
+own right, with whether it came from the scheduler or from a person, and the
+last five are shown at the top of the Automations page.
+
+To trigger one by hand:
 
 ```bash
 curl -H "x-clickworks-secret: $CRON_SECRET" https://clickworks-os.vercel.app/api/sweeps
 ```
 
-The endpoint itself is verified on production: it returns 401 with no secret
-and 401 with a wrong one. A second run the same day drafts nothing. Each guard is specific
-— the booking reminder is marked on the booking, the cold-lead and chase
-guards ask the outbox whether they already wrote to that person, and the
-owner's report asks the same of the tenant, because it has no contact.
+A second run the same day drafts nothing.
 
 **On WhatsApp.** Every message this app sends is business-initiated, and
 outside a 24-hour window opened by the customer writing first, Meta accepts

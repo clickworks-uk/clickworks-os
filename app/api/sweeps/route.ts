@@ -52,8 +52,16 @@ export async function GET(request: NextRequest) {
   */
   const forceWeekly = request.nextUrl.searchParams.get("weekly") === "1";
 
+  /*
+    Vercel's scheduler sends the secret as a bearer token; a person
+    testing by hand sends the header. Recording which it was is what makes
+    "the scheduler fired this morning" a checkable claim rather than an
+    assumption.
+  */
+  const source = request.headers.get("authorization") ? "schedule" : "manual";
+
   try {
-    const results = await sweepAll(forceWeekly || isMonday());
+    const results = await sweepAll(forceWeekly || isMonday(), source);
     const drafted = results.reduce((sum, row) => sum + row.drafted, 0);
     const skipped = results.reduce((sum, row) => sum + row.skipped, 0);
 

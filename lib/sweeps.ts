@@ -1,6 +1,14 @@
 import { and, desc, eq, gte, isNull, lt, lte, ne } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { bookings, contacts, invoices, outbox, tenants, users } from "@/lib/db/schema";
+import {
+  bookings,
+  contacts,
+  invoices,
+  outbox,
+  sweepRuns,
+  tenants,
+  users,
+} from "@/lib/db/schema";
 import { bookingValues, invoiceValues, runAutomation } from "@/lib/automations/engine";
 import { MAX_CHASES } from "@/lib/invoices";
 import { dateAndTime, money } from "@/lib/format";
@@ -315,14 +323,54 @@ export async function sweepTenant(
   return result;
 }
 
-/** Every business on this deployment. */
-export async function sweepAll(includeWeekly: boolean): Promise<SweepResult[]> {
+/**
+ * Every business on this deployment, and a record that it happened.
+ *
+ * The record is the point: a sweep that finds nothing writes no
+ * automation runs, so without this a quiet morning and a scheduler that
+ * never fired look exactly the same from the outside.
+ */
+export async function sweepAll(
+  includeWeekly: boolean,
+  source: string,
+): Promise<SweepResult[]> {
   const all = await db.select({ id: tenants.id, name: tenants.name }).from(tenants);
   const results: SweepResult[] = [];
-  for (const tenant of all) {
-    results.push(await sweepTenant(tenant.id, tenant.name, includeWeekly));
+
+  try {
+    for (const tenant of all) {
+      results.push(await sweepTenant(tenant.id, tenant.name, includeWeekly));
+    }
+  } catch (error) {
+    await db.insert(sweepRuns).values({
+      source,
+      tenantsSwept: results.length,
+      drafted: results.reduce((sum, r) => sum + r.drafted, 0),
+      skipped: results.reduce((sum, r) => sum + r.skipped, 0),
+      includedWeekly: includeWeekly,
+      error: error instanceof Error ? error.message : "The sweep threw.",
+    });
+    throw error;
   }
+
+  await db.insert(sweepRuns).values({
+    source,
+    tenantsSwept: results.length,
+    drafted: results.reduce((sum, r) => sum + r.drafted, 0),
+    skipped: results.reduce((sum, r) => sum + r.skipped, 0),
+    includedWeekly: includeWeekly,
+  });
+
   return results;
+}
+
+/** The last few invocations, for the Automations page. */
+export async function recentSweeps(limit = 5) {
+  return db
+    .select()
+    .from(sweepRuns)
+    .orderBy(desc(sweepRuns.createdAt))
+    .limit(limit);
 }
 
 /** Monday, in Europe/London rather than in whatever zone the server is in. */

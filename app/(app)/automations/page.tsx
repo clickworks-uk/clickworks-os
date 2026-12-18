@@ -5,6 +5,7 @@ import { Panel, Empty, Badge, BUTTON_QUIET } from "@/components/ui";
 import { AUTOMATIONS } from "@/lib/automations/templates";
 import { AUTOMATION_LABELS, relative } from "@/lib/format";
 import { channelIsLive } from "@/lib/automations/engine";
+import { recentSweeps } from "@/lib/sweeps";
 import { toggleAutomation, setChannel } from "./actions";
 
 /*
@@ -16,9 +17,10 @@ import { toggleAutomation, setChannel } from "./actions";
 */
 export default async function AutomationsPage() {
   const { tenantId } = await requireTenant();
-  const [configured, runs] = await Promise.all([
+  const [configured, runs, sweeps] = await Promise.all([
     listAutomations(tenantId),
     listRuns(tenantId, 40),
+    recentSweeps(5),
   ]);
 
   const byKey = new Map(configured.map((row) => [row.key, row]));
@@ -30,7 +32,50 @@ export default async function AutomationsPage() {
         description="Nine workflows. Every one drafts; none of them sends."
       />
 
-      <Panel title="Workflows">
+      {/*
+        Three of the nine fire on a timer rather than on something a person
+        does, so whether the timer is running is a thing worth being able
+        to see. A sweep that finds nothing writes no automation runs, which
+        is why the invocation itself is recorded.
+      */}
+      <Panel
+        title="Scheduled sweeps"
+        description="Reminders, cold leads, invoice chasing and the Monday report."
+      >
+        {sweeps.length === 0 ? (
+          <Empty>
+            The sweep has never run on this deployment. It is scheduled daily
+            at 07:00 UTC.
+          </Empty>
+        ) : (
+          <ul>
+            {sweeps.map((sweep) => (
+              <li
+                key={sweep.id}
+                className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line px-5 py-3 last:border-b-0"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13px] font-medium text-ink">
+                    {sweep.source === "schedule" ? "Scheduler" : "Run by hand"}
+                    {sweep.includedWeekly ? " · included the weekly report" : ""}
+                  </p>
+                  <p className="mt-0.5 text-[12px] text-ink-muted">
+                    {sweep.error
+                      ? sweep.error
+                      : `${sweep.drafted} drafted, ${sweep.skipped} skipped, across ${sweep.tenantsSwept} ${sweep.tenantsSwept === 1 ? "business" : "businesses"}.`}
+                  </p>
+                </div>
+                <span className="text-[12px] text-ink-muted">
+                  {relative(sweep.createdAt)}
+                </span>
+                <Badge status={sweep.error ? "failed" : "sent"} label={sweep.error ? "failed" : "ran"} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+
+      <Panel className="mt-5" title="Workflows">
         <ul>
           {AUTOMATIONS.map((spec) => {
             const config = byKey.get(spec.key);
