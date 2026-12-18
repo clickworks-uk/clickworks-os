@@ -128,8 +128,19 @@ The assistant compiles and its tool surface is enforced in code, but it has
 never been run against the real API — there was no key in the environment it
 was built in. Treat the first conversation as its first test.
 
-The sweeps run at 07:40 Europe/London on a Vercel Schedule, and they are
-idempotent: a second run the same day drafts nothing. Each guard is specific
+**The sweeps are built, secured and idempotent, but nothing is triggering
+them on this deployment yet.** `vercel.json` carries a valid `crons` entry
+and the deployment is production and READY, but the project reports zero
+cron definitions and I could not establish why — the account is on the Hobby
+plan, which is the likeliest cause. Until that is sorted, trigger the sweep
+from anywhere that can make an authenticated GET once a day:
+
+```bash
+curl -H "x-clickworks-secret: $CRON_SECRET" https://clickworks-os.vercel.app/api/sweeps
+```
+
+The endpoint itself is verified on production: it returns 401 with no secret
+and 401 with a wrong one. A second run the same day drafts nothing. Each guard is specific
 — the booking reminder is marked on the booking, the cold-lead and chase
 guards ask the outbox whether they already wrote to that person, and the
 owner's report asks the same of the tenant, because it has no contact.
