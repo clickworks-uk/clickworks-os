@@ -35,6 +35,20 @@ export async function requireTenant(): Promise<{
   return { session, tenantId, userId: session.user.id };
 }
 
+/**
+ * A Clickworks person, who may read across every tenant.
+ *
+ * Deliberately separate from requireTenant: an agency session has a
+ * tenantId like anyone else — the agency's own row — and must never have
+ * it mistaken for a client's. Nothing in /agency writes to a client's
+ * data, so there is no requireAgencyWrite to go with this.
+ */
+export async function requireAgency(): Promise<Session> {
+  const session = await requireUser();
+  if (session.user.role !== "agency") redirect("/");
+  return session;
+}
+
 /** Owner-only actions: billing, deleting things, changing integrations. */
 export async function requireOwner(): Promise<{
   session: Session;

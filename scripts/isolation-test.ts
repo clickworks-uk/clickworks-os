@@ -226,6 +226,45 @@ async function main() {
     check("a new lead belongs to the tenant it was created for", false, lead.error);
   }
 
+  /* ---- the agency boundary ---- */
+  console.log("\nThe agency boundary:\n");
+
+  const { clientSummaries } = await import("../lib/agency");
+  const summaries = await clientSummaries();
+
+  check(
+    "the agency view sees both tenants",
+    summaries.some((row) => row.id === alpha.id) &&
+      summaries.some((row) => row.id === beta.id),
+    `${summaries.length} listed`,
+  );
+
+  const [agencyTenant] = await db
+    .insert(tenants)
+    .values({ name: "Clickworks", slug: "iso-agency", plan: "agency" })
+    .onConflictDoUpdate({ target: tenants.slug, set: { plan: "agency" } })
+    .returning();
+
+  const refreshed = await clientSummaries();
+  check(
+    "the agency's own row is never listed as a client",
+    !refreshed.some((row) => row.id === agencyTenant.id),
+  );
+
+  /*
+    The agency module is read-only by construction. If a write ever lands
+    in it, this fails — which is the point: the guard that stops a
+    Clickworks person editing a client's data is that there is no code
+    there to do it with.
+  */
+  const agencySource = await import("node:fs").then((fs) =>
+    fs.readFileSync(new URL("../lib/agency.ts", import.meta.url), "utf8"),
+  );
+  check(
+    "lib/agency.ts contains no insert, update or delete",
+    !/\bdb\s*\.\s*(insert|update|delete)\b/.test(agencySource),
+  );
+
   console.log(`\n${passed} held, ${failed} failed.`);
   process.exit(failed === 0 ? 0 : 1);
 }

@@ -34,8 +34,22 @@ import { relations } from "drizzle-orm";
   and written in Europe/London.
 */
 
-export const tenantPlanEnum = pgEnum("tenant_plan", ["demo", "live"]);
-export const userRoleEnum = pgEnum("user_role", ["owner", "staff"]);
+/*
+  "agency" is Clickworks itself, not a client.
+
+  It is a row in the same table for the same reason the house row was on
+  the marketing site: the alternative is a second table, a second set of
+  queries and a second way for them to drift. Every list of businesses
+  filters it out, because we are not one of our own clients.
+*/
+export const tenantPlanEnum = pgEnum("tenant_plan", ["demo", "live", "agency"]);
+
+/*
+  "agency" is a Clickworks person. They can read across every tenant and
+  write to none of them — see lib/auth/guards.ts. A client's owner and
+  staff can only ever see their own.
+*/
+export const userRoleEnum = pgEnum("user_role", ["owner", "staff", "agency"]);
 
 /** Where a lead sits in the pipeline. Order here is the order on the board. */
 export const stageEnum = pgEnum("stage", [

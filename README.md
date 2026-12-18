@@ -122,7 +122,8 @@ against the contact's timeline with `lastContactedAt` updated.
 | Adversarial tenant isolation test (`scripts/isolation-test.ts`) | Done — 11 attempts, all refused |
 | WhatsApp and SMS adapters | Written, **never run** against a real account |
 | Importing a client's existing contacts | Not started |
-| Billing, tenant subdomains, agency view | Phase 3 |
+| Agency view across every client, read-only | Done |
+| Billing and tenant subdomains | Phase 3, not started |
 
 The assistant compiles and its tool surface is enforced in code, but it has
 never been run against the real API — there was no key in the environment it
@@ -197,6 +198,26 @@ Then, with them:
 
 There is no sign-up page and there should not be one. An account here can
 read a business's entire customer list.
+
+## The agency view
+
+Clickworks' own people get a separate account and a separate shell at
+`/agency`:
+
+```bash
+npx tsx scripts/add-agency-user.ts --email sam@getclickworks.com --name "Sam"
+```
+
+They see every client at once, sorted by what is wrong rather than by name:
+drafts waiting and how long they have waited, leads this week, who has gone
+cold, what is overdue. It is **read-only by construction** — there is no
+insert, update or delete anywhere in `lib/agency.ts`, and the isolation test
+asserts that, because the guard that stops a Clickworks person editing a
+client's data is that there is no code there to do it with.
+
+Helping a client therefore means telling them, or signing in as them with
+their knowledge. It does not mean approving a message under their name from
+behind their back.
 
 ---
 

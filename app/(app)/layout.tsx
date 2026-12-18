@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { eq, and } from "drizzle-orm";
 import { requireTenant } from "@/lib/auth/guards";
 import { db } from "@/lib/db";
@@ -14,6 +15,9 @@ export default async function AppLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   const { session, tenantId } = await requireTenant();
+
+  // A Clickworks person has no client dashboard of their own to be on.
+  if (session.user.role === "agency") redirect("/agency");
 
   const [tenant] = await db
     .select()

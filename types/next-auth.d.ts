@@ -1,6 +1,7 @@
 import type { DefaultSession } from "next-auth";
 
-export type OsRole = "owner" | "staff";
+/** "agency" is a Clickworks person, who reads across tenants. */
+export type OsRole = "owner" | "staff" | "agency";
 
 declare module "next-auth" {
   interface User {
