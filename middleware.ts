@@ -24,6 +24,6 @@ export const config = {
       Everything except: Next's own assets, the login screen, Auth.js, the
       public enquiry form and the inbound webhook.
     */
-    "/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|login|api/auth|api/webhooks|enquiry|clickworks-).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|login|api/auth|api/webhooks|api/sweeps|enquiry|clickworks-).*)",
   ],
 };
