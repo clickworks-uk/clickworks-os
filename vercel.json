@@ -1,11 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "schedules": {
-    "daily-sweep": {
-      "schedule": "40 7 * * *",
-      "timezone": "Europe/London",
+  "crons": [
+    {
       "path": "/api/sweeps",
-      "requestMethod": "GET"
+      "schedule": "0 7 * * *"
     }
-  }
+  ]
 }

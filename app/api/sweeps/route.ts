@@ -5,10 +5,15 @@ import { sweepAll, isMonday } from "@/lib/sweeps";
 /*
   What the scheduler calls.
 
-  Scheduled by the `daily-sweep` entry in vercel.json — a Vercel Schedule
-  rather than a legacy Cron Job, which is what new scheduled work uses, and
-  which takes a timezone: 07:40 Europe/London stays 07:40 through the
-  clock change rather than drifting an hour every spring.
+  Scheduled by the `crons` entry in vercel.json, at 07:00 UTC.
+
+  A `schedules` entry would be the newer mechanism and would take a
+  timezone, but it did not register on this account and nothing in the
+  API could confirm that it had, so this uses the one that can be checked.
+  The cost is that cron schedules are UTC: this fires at 7am through the
+  winter and 8am through British Summer Time. For a daily sweep that is
+  immaterial, and the sweep is idempotent anyway — the hour it runs
+  changes nothing about what it does.
 
   Like the lead webhook, this runs with no session, so it carries its own
   shared secret. Vercel sends its schedules with an Authorization header
