@@ -54,8 +54,9 @@ sign-in: scan the QR code, save the ten recovery codes.
 | `LEAD_WEBHOOK_SECRET` | For the webhook | Shared secret for `POST /api/webhooks/lead`. Without it the route refuses everything. |
 | `ANTHROPIC_API_KEY` | For the assistant | The AI assistant. Without it the assistant says it is not configured. |
 | `RESEND_API_KEY`, `MAIL_FROM` | To send real email | Switches the email channel from mocked to live. |
-| `WHATSAPP_TOKEN` | Phase 2 | Switches WhatsApp to live once the adapter exists. |
-| `TWILIO_AUTH_TOKEN` | Phase 2 | Same, for SMS. |
+| `CRON_SECRET` | For the sweeps | Authorises `/api/sweeps`. Vercel sends it as a bearer token. |
+| `WHATSAPP_TOKEN` + `WHATSAPP_PHONE_NUMBER_ID` | To send real WhatsApp | Both, or the channel stays mocked. |
+| `TWILIO_ACCOUNT_SID` + `TWILIO_AUTH_TOKEN` + `TWILIO_FROM` | To send real SMS | All three, or the channel stays mocked. |
 
 Secrets go in `.env.local` locally and in Vercel's project settings in
 production. Never in the repository — this one is public.
@@ -115,17 +116,30 @@ against the contact's timeline with `lastContactedAt` updated.
 | Settings: business profile, templates, integrations | Done |
 | AI assistant: flags, chat, drafts to the Outbox | Built, **untested** — no API key available here |
 | One-click demo scenario | Done |
-| Password change, two-factor reset from the UI | Phase 2 |
-| Timed sweeps (reminders, cold leads, weekly report) | Phase 2 — the workflows exist; the scheduler does not |
+| Password change and two-factor reset from the UI | Done |
+| Timed sweeps on a Vercel Schedule, idempotent | Done |
+| Onboarding a real client (`scripts/onboard.ts`) | Done |
+| Adversarial tenant isolation test (`scripts/isolation-test.ts`) | Done — 11 attempts, all refused |
+| WhatsApp and SMS adapters | Written, **never run** against a real account |
+| Importing a client's existing contacts | Not started |
+| Billing, tenant subdomains, agency view | Phase 3 |
 
 The assistant compiles and its tool surface is enforced in code, but it has
 never been run against the real API — there was no key in the environment it
 was built in. Treat the first conversation as its first test.
 
-The nine workflows all draft correctly when triggered by something a person
-does. Three of them (booking reminder, cold-lead reactivation, weekly report)
-are meant to fire on a timer, and that timer is Phase 2: today they run when
-called, not on a schedule.
+The sweeps run at 07:40 Europe/London on a Vercel Schedule, and they are
+idempotent: a second run the same day drafts nothing. Each guard is specific
+— the booking reminder is marked on the booking, the cold-lead and chase
+guards ask the outbox whether they already wrote to that person, and the
+owner's report asks the same of the tenant, because it has no contact.
+
+**On WhatsApp.** Every message this app sends is business-initiated, and
+outside a 24-hour window opened by the customer writing first, Meta accepts
+only a pre-approved *template*, not free text. A tenant going live on
+WhatsApp therefore needs their templates submitted and approved. The adapter
+sends free text today, which works inside the window and is refused outside
+it — and the refusal says so rather than failing quietly.
 
 ---
 
@@ -145,18 +159,31 @@ called, not on a schedule.
 
 ## Onboarding a new client
 
-1. Create their tenant row (`plan: "live"`, their name, phone, hours).
-2. Create the owner's user against that tenant. There is no sign-up page: an
-   account is made deliberately, and the temporary password is sent over
-   something other than email.
-3. Seed their nine automations and templates from
-   `lib/automations/templates.ts`, then edit the wording to sound like them.
-4. Fill in the knowledge base: services, prices, hours, the questions they
+```bash
+npx tsx scripts/onboard.ts \
+  --business "Acme Plumbing" \
+  --email owner@acme.co.uk \
+  --name "Jo Bloggs" \
+  --phone "0121 496 0000"
+```
+
+It creates the business, the owner's account, and all nine workflows **switched
+off**, with every channel mocked. It prints a temporary password once — send
+it over something other than email. They set up two-factor on first sign-in
+and change the password in Settings.
+
+Then, with them:
+
+1. Fill in the knowledge base: services, prices, hours, the questions they
    are asked every week.
-5. Point their website form at `/api/webhooks/lead` with the shared secret,
+2. Edit the templates so they sound like the business rather than like us.
+3. Point their website form at `/api/webhooks/lead` with the shared secret,
    or send them to `/enquiry?for=<their-slug>`.
-6. Leave every channel mocked for the first week. Watch the Outbox with them,
-   approve messages together, and only then switch a channel live.
+4. Switch one automation on. Watch the Outbox fill for a week. Approve
+   together. Only then switch a channel live, one at a time.
+
+There is no sign-up page and there should not be one. An account here can
+read a business's entire customer list.
 
 ---
 

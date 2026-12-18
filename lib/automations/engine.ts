@@ -14,6 +14,7 @@ import {
   render,
   type AutomationKey,
 } from "@/lib/automations/templates";
+import { isLive } from "@/lib/channels";
 import { dateAndTime, money, shortDate } from "@/lib/format";
 
 /*
@@ -43,13 +44,12 @@ export type RunOutcome =
   | { status: "skipped"; reason: string }
   | { status: "failed"; reason: string };
 
-/** Live sending is a Phase 2 adapter; everything is mocked until then. */
-export function channelIsLive(channel: string): boolean {
-  if (channel === "email") return Boolean(process.env.RESEND_API_KEY);
-  if (channel === "whatsapp") return Boolean(process.env.WHATSAPP_TOKEN);
-  if (channel === "sms") return Boolean(process.env.TWILIO_AUTH_TOKEN);
-  return false;
-}
+/*
+  Re-exported so callers do not reach past the engine for it. A bare
+  `export { x } from` creates no local binding, and this file uses it, so
+  it is imported and re-exported rather than passed straight through.
+*/
+export const channelIsLive = isLive;
 
 async function log(
   context: TriggerContext,

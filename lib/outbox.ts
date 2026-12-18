@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { activities, contacts, outbox } from "@/lib/db/schema";
-import { channelIsLive } from "@/lib/automations/engine";
+import { isLive, send } from "@/lib/channels";
 
 /*
   The outbox: the only place a message leaves from.
@@ -25,52 +25,20 @@ export type SendResult =
 /**
  * Hands a message to its channel.
  *
- * Every adapter is unbuilt except email, and even that one is off until a
- * key is set. Until then this records the send without making it, which is
- * what `mock` on the row means.
+ * A channel with no credentials is mocked: the row already holds
+ * everything a real send would have used, so nothing above this line
+ * behaves differently either way.
  */
 async function deliver(message: typeof outbox.$inferSelect): Promise<SendResult> {
-  if (!channelIsLive(message.channel)) {
-    // Mocked. The row already holds everything a real send would have used.
-    return { ok: true, mock: true };
-  }
+  if (!isLive(message.channel)) return { ok: true, mock: true };
 
-  if (message.channel === "email") {
-    const key = process.env.RESEND_API_KEY;
-    const from = process.env.MAIL_FROM;
-    if (!key || !from) return { ok: false, reason: "Email is not configured." };
-
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${key}`,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
-        from,
-        to: [message.toAddress],
-        subject: message.subject ?? "A message",
-        text: message.body,
-      }),
-    });
-
-    if (!response.ok) {
-      // The provider's own words go to the server log, never to the screen
-      // and never into the database with the customer's data.
-      console.error("Resend refused a send", response.status);
-      return { ok: false, reason: "The email provider refused it." };
-    }
-    return { ok: true, mock: false };
-  }
-
-  /*
-    WhatsApp and SMS are Phase 2. They are reachable here the moment an
-    adapter exists, and until then saying so plainly beats pretending.
-  */
-  return {
-    ok: false,
-    reason: `${message.channel} is not connected yet.`,
-  };
+  const result = await send(
+    message.channel,
+    message.toAddress,
+    message.subject,
+    message.body,
+  );
+  return result.ok ? { ok: true, mock: false } : { ok: false, reason: result.reason };
 }
 
 /**

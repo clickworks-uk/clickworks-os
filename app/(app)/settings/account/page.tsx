@@ -1,13 +1,9 @@
 import { requireTenant } from "@/lib/auth/guards";
 import { PageHeader } from "@/components/PageHeader";
 import { Panel } from "@/components/ui";
+import { PasswordForm, TwoFactorForm } from "./AccountForms";
 
-/**
- * The signed-in person's own account.
- *
- * Password changes and resetting two-factor are not built yet, and saying
- * so beats a button that does nothing.
- */
+/** The signed-in person's own account. */
 export default async function AccountPage() {
   const { session } = await requireTenant();
 
@@ -24,12 +20,12 @@ export default async function AccountPage() {
         </dl>
       </Panel>
 
-      <Panel className="mt-5" title="Not built yet">
-        <p className="px-5 py-4 text-[13px] leading-relaxed text-ink-muted">
-          Changing your password and resetting two-factor from here are Phase 2.
-          Until then, both are done by whoever administers the database — and
-          your recovery codes are what get you back in if you lose your phone.
-        </p>
+      <Panel className="mt-5" title="Password">
+        <PasswordForm />
+      </Panel>
+
+      <Panel className="mt-5" title="Authenticator app">
+        <TwoFactorForm />
       </Panel>
     </>
   );
